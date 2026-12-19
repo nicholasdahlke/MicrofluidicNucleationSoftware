@@ -1,6 +1,6 @@
 # Microfluidic Nucleation Software
 
-[![CMake](https://img.shields.io/badge/CMake-3.15+-blue.svg)](https://cmake.org/)
+[![CMake](https://img.shields.io/badge/CMake-3.20+-blue.svg)](https://cmake.org/)
 [![C++](https://img.shields.io/badge/C%2B%2B-23-blue.svg)](https://en.wikipedia.org/wiki/C%2B%2B23)
 [![OpenCV](https://img.shields.io/badge/OpenCV-4.x-blue.svg)](https://opencv.org/)
 
@@ -12,7 +12,7 @@ A comprehensive software suite for analyzing nucleation processes in microfluidi
 - **Real-Time Temperature Correlation**: Links droplet freezing events with precise temperature data
 - **Nucleation Rate Calculation**: Computes nucleation rates from experimental data with binned analysis
 - **Thermal Simulation**: Models thermal behavior in microfluidic systems
-- **Statistical Analysis**: Includes Wilcoxon rank-sum tests to detect anomalous freezing effects
+- **Statistical Analysis**: One-sided Mann-Whitney U (Wilcoxon rank-sum) test on PCA scores of the fit parameters to detect anomalous freezing effects
 - **Interactive GUI**: Qt5-based application for experiment configuration and data visualization
 - **Comprehensive Visualization**: Python scripts for plotting nucleation curves and statistical results
 
@@ -27,8 +27,7 @@ A comprehensive software suite for analyzing nucleation processes in microfluidi
   - [Analysis Scripts](#analysis-scripts)
 - [Configuration](#configuration)
 - [Project Structure](#project-structure)
-- [Contributing](#contributing)
-- [Support & Troubleshooting](#support--troubleshooting)
+- [License](#license)
 
 ## Getting Started
 
@@ -36,19 +35,23 @@ A comprehensive software suite for analyzing nucleation processes in microfluidi
 
 **System Requirements:**
 - Linux operating system (tested on Ubuntu 24.04)
-- CMake >= 3.15
+- CMake >= 3.20
 - C++23 compatible compiler (GCC 12+ or Clang 14+)
 
 **Required Libraries:**
-- OpenCV 4.x
+- OpenCV 4.x (including the DNN module, which runs the ONNX models)
 - Qt5 (Core and Widgets)
 - Intel TBB (Threading Building Blocks)
 - GNU Scientific Library (GSL)
-- ONNX Runtime
+
+**Runtime tools:**
+- `zenity` (distance input during calibration in the GUI)
+- `ffmpeg` (optional, for the video helper scripts)
 
 **Python (Optional, for analysis scripts):**
-- Python 3.8+
-- NumPy, SciPy, Matplotlib, scikit-learn
+- Python 3.10+
+- NumPy, SciPy, Matplotlib
+- A LaTeX installation (all plotting scripts render text with LaTeX)
 
 ### Installation
 
@@ -63,7 +66,8 @@ sudo apt-get install -y \
     libopencv-dev \
     qtbase5-dev \
     libtbb-dev \
-    libgsl-dev
+    libgsl-dev \
+    zenity
 ```
 
 #### Build from Source
@@ -105,36 +109,28 @@ Interactive interface for experiment setup and real-time analysis:
 ```
 
 **Workflow:**
-1. Load video file (MP4, AVI, etc.)
-2. Configure experiment parameters:
-   - Frame rate (fps)
-   - Pixel-to-micrometer calibration
-   - Temperature settings
-3. Select YOLO detection model from `resources/`
-4. Run analysis (with optional frame limiting)
-5. Export results as CSV
+1. Click **Open Videos** and select one or more video files (MP4, AVI, etc.)
+2. Check the table and set the frame rate (fps), the heater temperature and the temperature of each video. A `.tc` file with the same name as the video is used automatically (see [Temperature Curves](#temperature-curves)); otherwise enter a fixed temperature in °C
+3. Click **Load Config** and select an analysis config (`.cf`). It defines the YOLO model (`net_file`), so it is required
+4. Click **Calibrate**: align the rectangle with the tubing using the sliders, press Enter and enter the real distance in mm. The calibration is done on the first video and applies to all of them
+5. Click **Start Pre Analysis**
+6. Click **Save Results**
 
-**Key Settings:**
-- `parallel`: Thread count (default: 50)
-- `frame_stop`: Maximum frames to analyze (0 = all)
-- `score_threshold`: Droplet detection confidence (0.0-1.0)
+The results are saved next to each video as `-droplets.csv`, `-volumes.csv`, `-speeds.csv`, `-experiment.cf` and `-case.cf`. The `-case.cf` file references the others and is the input for `MpembaPostEval`. Logs are written to `~/MpembaLogs`.
 
 ### Command-Line Tools
 
 #### Batch Processing with MpembaPostEval
 
-Process multiple experiments with nucleation rate analysis:
+Calculates binned nucleation rates for all `-case.cf` files in a directory.
+
+The paths are currently hardcoded: set `config_path` and `mpemba_directory` in `apps/MpembaPostEval.cpp` and rebuild before running:
 
 ```bash
 ./build/apps/MpembaPostEval
 ```
 
-Interactive prompts will guide you through:
-- Loading analysis configuration
-- Selecting experiment directory
-- Specifying bin count for rate calculations
-
-Outputs binned nucleation rates to `-bin-results.csv` files.
+For each case file, the program waits for the number of bins on standard input (no prompt is shown). The results are written next to the case file as `-case-bin-results.csv`, with the bin center temperature in °C and the nucleation rate in m⁻³ s⁻¹.
 
 #### Configuration Files
 
@@ -142,48 +138,79 @@ Create analysis configs in TOML format (see `examples/analysis_config.cf`):
 
 ```toml
 [config]
-parallel = 50                 # Thread count
-frame_stop = 0               # 0 = process all frames
-score_threshold = 0.7        # YOLO confidence threshold
+net_file = "resources/fixed_100_model.onnx"  # YOLO model, absolute or relative to the working directory
+parallel = 100               # Frames per inference batch, must match the batch size of the model
+frame_start = 0              # First frame to analyze
+frame_stop = 0               # Last frame to analyze, 0 = process all frames
+score_threshold = 0.7        # Minimum class score
+confidence_threshold = 0.6   # Minimum detection confidence
 nms_threshold = 0.4          # Non-max suppression
-confidence_threshold = 0.6   # Detection confidence
-net_file = "resources/fixed_50_model.onnx"
-calib = 1.0                  # Calibration factor (pixels/mm)
-left_border_volume = 5       # Droplet centers left of this pixel value are disregarded for volume calculation
-right_border_volume = 10000  # Droplet centers right of this pixel value are disregarded for volume calculation
-threshold_count = 20         # Currently unused
+right_border_displacement = 1800  # No displacement is calculated for droplets right of this pixel value
+max_movement_threshold_displacement = 1e4  # Larger displacements between frames (in pixels) are discarded
 ```
+
+The models have a fixed batch size: use `parallel = 100` with `fixed_100_model.onnx` and `parallel = 50` with `fixed_50_model.onnx`. Both models are included in `resources/`. The example config uses the 50 model with an absolute path, so adjust `net_file` when starting from it.
+
+Other keys in the example config currently have no effect on the analysis.
+
+#### Temperature Curves
+
+Temperature curves are stored in `.tc` files with one `COMMAND;temperature in °C;duration in ms` instruction per line (see `examples/temp_curve_example.tc`):
+
+```
+START_TEMP;-30;
+LIN_RAMP_TIME;-35;240000
+STABLE_TEMP;-35;0
+```
+
+A duration of 0 holds the temperature until the end of the video.
 
 ### Analysis Scripts
 
-Python utilities for post-processing and visualization (in `scripts/`):
+Python utilities for post-processing and visualization (in `scripts/`). Input and output paths are hardcoded, so set them in each script before running it:
 
 ```bash
 cd scripts && source venv/bin/activate
 
 # Run a statistical test, to check for an Mpemba Effect
+# (one-sided Mann-Whitney U test on PCA scores of the linear fit parameters)
 python3 detectMpembaEffect.py
 
 # Plot nucleation rate curves
 python3 plotNucleationCurve.py
 
+# Plot the fit parameters with confidence ellipses
+python3 plotNucleationStat.py
+
+# Plot the statistical convergence for a single measurement
+python3 plotStatisticalConvergence.py
+
 # Visualize nucleation temperature dependency
 python3 plotTempRampCurve.py
 
-# Analyze isokinetic curves
+# Analyze isokinetic curves (OBSOLETE: newer analysis speaks against an isokinetic relationship)
 python3 plotIsokineticCurves.py
 ```
 
-**PRL figures:** `plotNucleationCurvePRL.py` and `plotNucleationStatPRL.py` create single-column PDF figures for *Physical Review Letters* (REVTeX 4.2). Set `OVERVIEW_FILE` and `OUTPUT_DIR` at the top of each script before running it. Text is rendered with LaTeX, so a LaTeX installation with `amsmath`, `amssymb` and `siunitx` is required:
+**PRL figures:** `plotNucleationCurvePRL.py` and `plotNucleationStatPRL.py` create single-column PDF figures for *Physical Review Letters* (REVTeX 4.2). Set `OVERVIEW_FILE` and `OUTPUT_DIR` at the top of each script before running it.
+
+**LaTeX:** All plotting scripts render text with LaTeX, so a LaTeX installation with `amsmath`, `amssymb` and `siunitx` is required:
 
 ```bash
 sudo apt-get install -y texlive-latex-extra texlive-science cm-super dvipng
 ```
 
+**Helper scripts:**
+- `changeGamma.sh <video>...`: Applies a gamma correction of 0.4 (requires `ffmpeg`)
+- `mirrorVideos.sh <video>...`: Mirrors videos horizontally (requires `ffmpeg`)
+- `createEmptyTemperatureCurves.sh <folder>...`: Creates an empty `.tc` file for each `.mp4` file
+
+The video scripts replace the given file and move the original to an `old_videos` folder next to it.
+
 **Expected data format:**
-- Overview CSV with file paths and temperatures
-- Results CSV from MpembaPostEval
-- Experiment configuration files
+- Overview CSV, separated by semicolons, with the columns `measurement_file` (path to the `-case.cf` file) and `temperature` (heater temperature in °C)
+- `-case-bin-results.csv` files from MpembaPostEval, next to the case files
+- `-droplets.csv` files from the GUI (only for `plotStatisticalConvergence.py`)
 
 ## Configuration
 
@@ -192,8 +219,11 @@ sudo apt-get install -y texlive-latex-extra texlive-science cm-super dvipng
 Define experiments by specifying:
 - Video recording path
 - Frame rate (fps)
-- Pixel calibration factor
-- Reference temperatures
+- Pixel calibration factor (m/px, determined by the calibration in the GUI)
+- Heater temperature
+- Temperature curve or fixed temperature
+
+The GUI saves these parameters, except for the temperature curve, together with the tubing and cooler properties in the `-experiment.cf` file.
 
 ## Project Structure
 
@@ -223,12 +253,15 @@ MicrofluidicNucleationSoftware/
 
 ### Core Dependencies
 
-- **OpenCV**: Video I/O and image processing
-- **ONNX Runtime**: Neural network inference
+- **OpenCV**: Video I/O, image processing and neural network inference
 - **Intel TBB**: Multi-threaded frame processing
 - **Qt5**: GUI framework
 - **GSL**: Mathematical functions
 - **[spdlog](https://github.com/gabime/spdlog)**: Logging
 - **[toml++](https://github.com/marzer/tomlplusplus)**: Configuration parsing
 
-**Version**: 0.1 | **Last Updated**: June 2025
+## License
+
+This project is licensed under the MIT License, see [LICENSE](LICENSE).
+
+**Version**: 0.1 | **Last Updated**: December 2026

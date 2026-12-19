@@ -1,3 +1,10 @@
+"""
+NOTE: This script is OBSOLETE.
+
+It plots nucleation rate curves that assume an isokinetic relationship. Newer
+analysis speaks against the existence of such a relationship, so the resulting
+figure should no longer be used. The script is kept for reference only.
+"""
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib as mpl
