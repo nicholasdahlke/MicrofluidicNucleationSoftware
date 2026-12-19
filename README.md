@@ -63,14 +63,14 @@ sudo apt-get install -y \
     libopencv-dev \
     qtbase5-dev \
     libtbb-dev \
-    libgsl-dev \
+    libgsl-dev
 ```
 
 #### Build from Source
 
 ```bash
 # Clone repository
-git clone https://github.com/yourusername/MicrofluidicNucleationSoftware.git
+git clone https://github.com/nicholasdahlke/MicrofluidicNucleationSoftware.git
 cd MicrofluidicNucleationSoftware
 
 # Create and enter build directory
@@ -172,6 +172,12 @@ python3 plotTempRampCurve.py
 
 # Analyze isokinetic curves
 python3 plotIsokineticCurves.py
+```
+
+**PRL figures:** `plotNucleationCurvePRL.py` and `plotNucleationStatPRL.py` create single-column PDF figures for *Physical Review Letters* (REVTeX 4.2). Set `OVERVIEW_FILE` and `OUTPUT_DIR` at the top of each script before running it. Text is rendered with LaTeX, so a LaTeX installation with `amsmath`, `amssymb` and `siunitx` is required:
+
+```bash
+sudo apt-get install -y texlive-latex-extra texlive-science cm-super dvipng
 ```
 
 **Expected data format:**
