@@ -1,6 +1,8 @@
 """Nucleation theory calculations including confidence intervals."""
 
 import numpy as np
+from scipy.optimize import curve_fit
+
 from config import K_B
 
 
@@ -32,6 +34,36 @@ def get_linear_fit_parameters(
     ln_j0 = p[1]
 
     return gibbs_energy, ln_j0, cov
+
+
+def get_nonlinear_fit_parameters(
+        temperature: np.ndarray,
+        nucleation_rate: np.ndarray,
+) -> tuple[float, float, np.ndarray]:
+    """Minimize squared residuals in J using the log-linear fit as a starting point.
+
+    Supply at least three positive rates and corresponding temperatures in Kelvin.
+    Return ΔG in joules, ln(J_0), and covariance in (-ΔG/k_B, ln(J_0))
+    coordinates, matching get_linear_fit_parameters.
+    """
+    temperature = np.asarray(temperature, dtype=float)
+    nucleation_rate = np.asarray(nucleation_rate, dtype=float)
+    if (temperature.ndim != 1 or temperature.shape != nucleation_rate.shape
+            or temperature.size < 3 or not np.all(np.isfinite(temperature))
+            or not np.all(np.isfinite(nucleation_rate)) or np.any(temperature <= 0)
+            or np.any(nucleation_rate <= 0) or np.ptp(temperature) == 0):
+        raise ValueError("Expected at least three finite positive pairs with varying temperatures")
+
+    gibbs_energy, ln_j0, _ = get_linear_fit_parameters(temperature, nucleation_rate)
+
+    # Fit the slope instead of the very small energy in joules for numerical stability.
+    def rate(inverse_temperature, slope, intercept):
+        return np.exp(intercept + slope * inverse_temperature)
+
+    (slope, intercept), cov = curve_fit(
+        rate, 1 / temperature, nucleation_rate, p0=(-gibbs_energy / K_B, ln_j0)
+    )
+    return -slope * K_B, intercept, cov
 
 
 def givens_rotation(angle: float) -> list:

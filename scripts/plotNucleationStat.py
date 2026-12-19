@@ -79,23 +79,38 @@ def main():
     fig2, ax2 = create_figure(figsize=DEFAULT_FIGSIZE)
 
     # Plot 1: Nucleation rate vs temperature
-    ax1.scatter(data[:, 0] - 273.15, data[:, 1])
+    ax1.scatter(data[:, 0] - 273.15, data[:, 1], color="0.6", label="Measurements")
+    for delta_g, ln_j0, meas_id, _ in fit_parameters:
+        temperatures = data[data[:, 2] == meas_id, 0]
+        grid = np.linspace(temperatures.min(), temperatures.max(), 200)
+        ax1.plot(grid - 273.15, np.exp(ln_j0 - delta_g / (K_B * grid)),
+                 color=COLOR_BLUE, label="Linear fit")
+    handles, labels = ax1.get_legend_handles_labels()
+    legend = dict(zip(labels, handles))
+    ax1.legend(legend.values(), legend.keys())
     ax1.set_xlabel("$T_c$ [°C]")
     ax1.set_ylabel(r"$\dot{n}$ [m$^{-3}$ s$^{-1}$]")
     ax1.set_title("Nucleation rates")
     ax1.set_yscale("log")
 
     # Plot 2: Parameter space with confidence ellipses
-    ax2.scatter(fit_parameters[:, 0], fit_parameters[:, 1])
+    ax2.scatter(fit_parameters[:, 0], fit_parameters[:, 1], color=COLOR_BLUE, label="Linear fit")
     ax2.set_xlabel(r"$\Delta G$ [J]")
     ax2.set_ylabel(r"$\ln(\dot{n}_0)$ [m$^{-3}$ s$^{-1}$]")
-    ax2.set_title("Fit parameter space with confidence regions")
+    ax2.set_title("Fit parameter space with linear fit confidence regions")
 
     # Plot confidence ellipses, coloring by temperature
     for ellipse, fit_param in zip(confidence_ellipses, fit_parameters):
         # Color by measurement temperature
         color = COLOR_ORANGE if fit_param[3] > 323.15 else COLOR_BLUE  # 50°C threshold in K
         ax2.plot(ellipse[:, 0], ellipse[:, 1], color=color, alpha=0.6, linewidth=1.5)
+
+    # Anchor the reference slope at the centroid of the linear fits.
+    harmonic_temp = 1 / np.mean(1 / data[:, 0])
+    center = fit_parameters[:, :2].mean(axis=0)
+    ax2.axline(center, slope=1 / (K_B * harmonic_temp), color="black", linestyle="--",
+               label=rf"Slope $1/(k_B T_h)$, $T_h={harmonic_temp:.2f}$ K")
+    ax2.legend()
 
     # Save figure
     output_path1 = save_figure(fig1, "nucleation_stat_analysis1.pdf")
