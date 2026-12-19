@@ -182,6 +182,9 @@ python3 plotNucleationCurve.py
 # Plot the fit parameters with confidence ellipses
 python3 plotNucleationStat.py
 
+# Krug test: is the correlation of the fit parameters only a fitting artifact?
+python3 testEnthalpyEntropyCompensation.py
+
 # Plot the statistical convergence for a single measurement
 python3 plotStatisticalConvergence.py
 
