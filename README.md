@@ -12,7 +12,7 @@ A comprehensive software suite for analyzing nucleation processes in microfluidi
 - **Real-Time Temperature Correlation**: Links droplet freezing events with precise temperature data
 - **Nucleation Rate Calculation**: Computes nucleation rates from experimental data with binned analysis
 - **Thermal Simulation**: Models thermal behavior in microfluidic systems
-- **Statistical Analysis**: One-sided Mann-Whitney U (Wilcoxon rank-sum) test on PCA scores of the fit parameters to detect anomalous freezing effects
+- **Statistical Analysis**: Two-sided Mann-Whitney U (Wilcoxon rank-sum) test on PCA scores of the fit parameters to detect anomalous freezing effects
 - **Interactive GUI**: Qt5-based application for experiment configuration and data visualization
 - **Comprehensive Visualization**: Python scripts for plotting nucleation curves and statistical results
 
@@ -173,7 +173,7 @@ Python utilities for post-processing and visualization (in `scripts/`). Input an
 cd scripts && source venv/bin/activate
 
 # Run a statistical test, to check for an Mpemba Effect
-# (one-sided Mann-Whitney U test on PCA scores of the linear fit parameters)
+# (two-sided Mann-Whitney U test on PCA scores of the linear fit parameters)
 python3 detectMpembaEffect.py
 
 # Plot nucleation rate curves

@@ -54,8 +54,9 @@ def compare_fits(data):
     axis = eigenvectors[:, -1]
     scores = parameters @ axis
 
-    # Fix the arbitrary PCA sign before the one-sided test. Positive movement
-    # along the axis should increase the mean predicted log rate.
+    # Fix the arbitrary PCA sign so that U is reproducible (the two-sided p-value
+    # does not depend on it). Positive movement along the axis should increase
+    # the mean predicted log rate.
     energy_step, intercept_step = axis * scale
     change = intercept_step - energy_step * np.mean(inverse_temperatures) / K_B
     if change == 0:
@@ -64,10 +65,10 @@ def compare_fits(data):
         scores *= -1
 
     print(f"Warm (70 °C) n={warm.sum()}, cold (30 °C) n={(~warm).sum()}")
-    print("One-sided Mann-Whitney U test on linear fit PCA scores (warm > cold)")
-    u, p = mannwhitneyu(scores[warm], scores[~warm], alternative="greater")
+    print("Two-sided Mann-Whitney U test on linear fit PCA scores (warm vs. cold)")
+    u, p = mannwhitneyu(scores[warm], scores[~warm], alternative="two-sided")
     print(f"U = {u:.1f}, p-value = {p:.5g}")
-    print("Significant warm shift" if p < 0.05 else "No significant shift")
+    print("Significant difference" if p < 0.05 else "No significant difference")
 
     compare_centered_rates(raw, warm, inverse_temperatures, used_inverse_temperatures)
 
