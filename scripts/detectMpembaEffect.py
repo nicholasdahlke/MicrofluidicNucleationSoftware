@@ -17,6 +17,7 @@ def compare_fits(data):
     fits = []
     groups = []
     inverse_temperatures = []
+    used_inverse_temperatures = []
     for meas_id in np.unique(data[:, 2]):
         subset = data[data[:, 2] == meas_id]
         initial = subset[0, 3]
@@ -33,6 +34,7 @@ def compare_fits(data):
         fits.append(linear)
         groups.append(np.isclose(initial, 343.15))
         inverse_temperatures.append(np.mean(1 / temperatures))
+        used_inverse_temperatures.extend(1 / temperatures)
 
     warm = np.array(groups, dtype=bool)
     if not warm.any() or warm.all():
@@ -66,6 +68,40 @@ def compare_fits(data):
     u, p = mannwhitneyu(scores[warm], scores[~warm], alternative="greater")
     print(f"U = {u:.1f}, p-value = {p:.5g}")
     print("Significant warm shift" if p < 0.05 else "No significant shift")
+
+    compare_centered_rates(raw, warm, inverse_temperatures, used_inverse_temperatures)
+
+
+def compare_centered_rates(fits, warm, run_inverse_temperatures, all_inverse_temperatures):
+    """
+    Compare warm and cold groups by ln(n_hm), the fitted log rate at T_hm.
+
+    T_hm is shared by all runs: 1/T_hm is the mean of 1/T over every fitted
+    data point. Unlike ln(n0), ln(n_hm) is not an extrapolation to 1/T = 0, so
+    its fit error is (nearly) uncorrelated with that of dG (see
+    testEnthalpyEntropyCompensation.py).
+    """
+    gibbs_energy, ln_n0 = np.asarray(fits).T
+    inverse_t_hm = np.mean(all_inverse_temperatures)
+    t_hm = 1 / inverse_t_hm
+
+    print(f"\nOne-sided Mann-Whitney U test on ln(n_hm) (warm > cold), "
+          f"T_hm = {t_hm:.3f} K ({t_hm - 273.15:.3f} °C)")
+    ln_n_hm = ln_n0 - gibbs_energy * inverse_t_hm / K_B
+    u, p = mannwhitneyu(ln_n_hm[warm], ln_n_hm[~warm], alternative="greater")
+    print(f"Median ln(n_hm): warm {np.median(ln_n_hm[warm]):.4f}, "
+          f"cold {np.median(ln_n_hm[~warm]):.4f}")
+    print(f"U = {u:.1f}, p-value = {p:.5g}")
+    print("Significant warm shift" if p < 0.05 else "No significant shift")
+
+    # The runs cover different temperatures, so check the choice of T_ref.
+    print("Sensitivity to the reference temperature:")
+    for label, inverse_t_ref in (("coldest run", max(run_inverse_temperatures)),
+                                 ("T_hm", inverse_t_hm),
+                                 ("warmest run", min(run_inverse_temperatures))):
+        ln_n_ref = ln_n0 - gibbs_energy * inverse_t_ref / K_B
+        u_ref, p_ref = mannwhitneyu(ln_n_ref[warm], ln_n_ref[~warm], alternative="greater")
+        print(f"  T_ref = {1 / inverse_t_ref:.2f} K ({label}): U = {u_ref:.1f}, p = {p_ref:.5g}")
 
 
 def main():
