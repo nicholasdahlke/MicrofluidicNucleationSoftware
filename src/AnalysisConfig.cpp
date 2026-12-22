@@ -70,6 +70,15 @@ mfn::AnalysisConfig::AnalysisConfig(const std::filesystem::path &configFile)
     if (frame_stop_optional.has_value())
         frame_stop = frame_stop_optional.value();
 
+    std::optional<int> ignore_last_bins_optional = table["config"]["ignore_last_bins"].value<int>();
+    if (ignore_last_bins_optional.has_value())
+    {
+        if (ignore_last_bins_optional.value() >= 0)
+            ignore_last_bins = ignore_last_bins_optional.value();
+        else
+            spdlog::get("mfn_logger")->error("ignore_last_bins must not be negative. Using {}.", ignore_last_bins);
+    }
+
     std::optional<std::string> net_file_optional = table["config"]["net_file"].value<std::string>();
     if (net_file_optional.has_value())
         net_file = net_file_optional.value();

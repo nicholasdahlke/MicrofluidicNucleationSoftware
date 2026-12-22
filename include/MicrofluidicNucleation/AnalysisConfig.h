@@ -27,6 +27,7 @@ namespace mfn
         int frame_start = 0;
         int frame_stop = 0;
         int parallel = 100;
+        int ignore_last_bins = 1; // Number of bins at the end to ignore, since the tubing has frozen shut
     };
 }
 #endif //MICROFLUIDICNUCLEATIONSOFTWARE_ANALYSISCONFIG_H

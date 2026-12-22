@@ -176,9 +176,17 @@ std::vector<std::tuple<double, double>> mfn::NucleationCalculator::getNucleation
     const int bins)
 {
     std::vector<std::tuple<double, double>> results;  // Bin center temp is first, Bin nucleation rate second
-    results.reserve(bins);
 
-    for (int i = 0; i < bins - 1; i++)
+    // The last bins contain the droplets recorded after the tubing has frozen shut, so they are ignored
+    const int used_bins = bins - analysisConfig.ignore_last_bins;
+    if (used_bins <= 0)
+    {
+        spdlog::get("mfn_logger")->error("No bins left: {} bins requested, but the last {} are ignored.", bins, analysisConfig.ignore_last_bins);
+        return results;
+    }
+    results.reserve(used_bins);
+
+    for (int i = 0; i < used_bins; i++)
     {
         std::pair<std::vector<mfn::DropletResult>::const_iterator, std::vector<mfn::DropletResult>::const_iterator> it_pair = getBinIteratorPair(first, last, i, start_temp, end_temp, bins);
         double temp = getBinCenterTemp(i, start_temp, end_temp, bins);

@@ -16,3 +16,4 @@ speed_border_right = 50
 net_file = "/mnt/md0/Progammiersoftwareprojekte/CLionProjects/MicrofluidicNucleationSoftware/resources/fixed_50_model.onnx"
 parallel = 50
 frame_stop = 0
+ignore_last_bins = 1

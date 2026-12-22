@@ -134,6 +134,8 @@ The paths are currently hardcoded: set `config_path` and `mpemba_directory` in `
 
 For each case file, the program waits for the number of bins on standard input (no prompt is shown). The results are written next to the case file as `-case-bin-results.csv`, with the bin center temperature in °C and the nucleation rate in m⁻³ s⁻¹.
 
+The last bins contain the droplets recorded after the tubing has frozen shut, so they are not written. `ignore_last_bins` in the analysis config sets how many bins are ignored (default: 1): entering 11 bins gives 10 rows.
+
 #### Configuration Files
 
 Create analysis configs in TOML format (see `examples/analysis_config.cf`):
@@ -149,6 +151,7 @@ confidence_threshold = 0.6   # Minimum detection confidence
 nms_threshold = 0.4          # Non-max suppression
 right_border_displacement = 1800  # No displacement is calculated for droplets right of this pixel value
 max_movement_threshold_displacement = 1e4  # Larger displacements between frames (in pixels) are discarded
+ignore_last_bins = 1         # MpembaPostEval: number of bins at the end to ignore
 ```
 
 The models have a fixed batch size: use `parallel = 100` with `fixed_100_model.onnx` and `parallel = 50` with `fixed_50_model.onnx`. Both models are included in `resources/`. The example config uses the 50 model with an absolute path, so adjust `net_file` when starting from it.
