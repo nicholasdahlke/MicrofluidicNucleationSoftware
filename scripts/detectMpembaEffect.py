@@ -22,6 +22,8 @@ def compare_fits(data):
         subset = data[data[:, 2] == meas_id]
         initial = subset[0, 3]
         if not np.isclose(initial, [303.15, 343.15]).any():
+            print(f"Ignoring measurement {int(meas_id)} (heater temperature "
+                  f"{initial - 273.15:.1f} °C is neither 30 °C nor 70 °C)")
             continue
         temperatures, rates = subset[:, :2].T
         try:

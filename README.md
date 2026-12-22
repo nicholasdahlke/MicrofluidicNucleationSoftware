@@ -12,7 +12,7 @@ A comprehensive software suite for analyzing nucleation processes in microfluidi
 - **Real-Time Temperature Correlation**: Links droplet freezing events with precise temperature data
 - **Nucleation Rate Calculation**: Computes nucleation rates from experimental data with binned analysis
 - **Thermal Simulation**: Models thermal behavior in microfluidic systems
-- **Statistical Analysis**: Two-sided Mann-Whitney U (Wilcoxon rank-sum) test on PCA scores of the fit parameters to detect anomalous freezing effects
+- **Statistical Analysis**: Mann-Whitney U (Wilcoxon rank-sum) tests on PCA scores of the fit parameters (two-sided) and on the fitted nucleation rate at a shared reference temperature (one-sided) to detect anomalous freezing effects
 - **Interactive GUI**: Qt5-based application for experiment configuration and data visualization
 - **Comprehensive Visualization**: Python scripts for plotting nucleation curves and statistical results
 
@@ -130,6 +130,8 @@ The paths are currently hardcoded: set `config_path` and `mpemba_directory` in `
 ./build/apps/MpembaPostEval
 ```
 
+`src/NucleationCalculator.cpp` also contains a hardcoded output path for the simulated temperature profile (`thermal.csv`). If its folder does not exist, this file is not written; the results are not affected.
+
 For each case file, the program waits for the number of bins on standard input (no prompt is shown). The results are written next to the case file as `-case-bin-results.csv`, with the bin center temperature in °C and the nucleation rate in m⁻³ s⁻¹.
 
 #### Configuration Files
@@ -172,8 +174,11 @@ Python utilities for post-processing and visualization (in `scripts/`). Input an
 ```bash
 cd scripts && source venv/bin/activate
 
-# Run a statistical test, to check for an Mpemba Effect
-# (two-sided Mann-Whitney U test on PCA scores of the linear fit parameters)
+# Run statistical tests, to check for an Mpemba Effect:
+# - two-sided Mann-Whitney U test on PCA scores of the linear fit parameters
+# - one-sided Mann-Whitney U test (warm > cold) on ln(n_hm), the fitted log rate at the
+#   shared temperature T_hm, including its sensitivity to the reference temperature
+# Only runs with a heater temperature of 30 °C or 70 °C are compared
 python3 detectMpembaEffect.py
 
 # Plot nucleation rate curves
@@ -183,9 +188,11 @@ python3 plotNucleationCurve.py
 python3 plotNucleationStat.py
 
 # Krug test: is the correlation of the fit parameters only a fitting artifact?
+# (add --show to open the figure)
 python3 testEnthalpyEntropyCompensation.py
 
-# Plot the statistical convergence for a single measurement
+# Plot the statistical convergence for a single measurement: unfrozen fraction and
+# relative change of the nucleation rate over the number of droplets
 python3 plotStatisticalConvergence.py
 
 # Visualize nucleation temperature dependency
@@ -195,7 +202,7 @@ python3 plotTempRampCurve.py
 python3 plotIsokineticCurves.py
 ```
 
-**PRL figures:** `plotNucleationCurvePRL.py` and `plotNucleationStatPRL.py` create single-column PDF figures for *Physical Review Letters* (REVTeX 4.2). Set `OVERVIEW_FILE` and `OUTPUT_DIR` at the top of each script before running it.
+**PRL figures:** `plotNucleationCurvePRL.py` and `plotNucleationStatPRL.py` create single-column PDF figures for *Physical Review Letters* (REVTeX 4.2). Set `OVERVIEW_FILE` and `OUTPUT_DIR` at the top of each script before running it. If a `paper/` folder exists at the repository root, the figures are also saved there, overwriting files with the same name. Add `--show` to open the figures.
 
 **LaTeX:** All plotting scripts render text with LaTeX, so a LaTeX installation with `amsmath`, `amssymb` and `siunitx` is required:
 
