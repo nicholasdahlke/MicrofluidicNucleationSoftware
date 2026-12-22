@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 
 project(
         MicrofluidicNucleationSoftware
-        VERSION 0.1
+        VERSION 3.2
         DESCRIPTION "A software to evaluate nucleation processes measured using microfluidic droplets."
         LANGUAGES CXX
 )

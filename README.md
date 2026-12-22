@@ -277,4 +277,4 @@ MicrofluidicNucleationSoftware/
 
 This project is licensed under the MIT License, see [LICENSE](LICENSE).
 
-**Version**: 0.1 | **Last Updated**: December 2026
+**Version**: 3.2 | **Last Updated**: December 2026
