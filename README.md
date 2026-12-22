@@ -3,6 +3,7 @@
 [![CMake](https://img.shields.io/badge/CMake-3.20+-blue.svg)](https://cmake.org/)
 [![C++](https://img.shields.io/badge/C%2B%2B-23-blue.svg)](https://en.wikipedia.org/wiki/C%2B%2B23)
 [![OpenCV](https://img.shields.io/badge/OpenCV-4.x-blue.svg)](https://opencv.org/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25545453.svg)](https://doi.org/10.5281/zenodo.25545453)
 
 A comprehensive software suite for analyzing nucleation processes in microfluidic droplet systems. This project combines computer vision-based droplet detection with statistical analysis to investigate phenomena like the Mpemba effect (anomalous freezing behavior where hot water freezes faster than cold water).
 
